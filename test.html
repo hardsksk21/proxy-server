@@ -2,141 +2,426 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Amazon Proxy Test - SuperQi Compatible</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Wasilbuy Browser</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, Arial, sans-serif; background: #f0f2f5; padding: 16px; }
-        .container { max-width: 900px; margin: 0 auto; }
-        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-        h1 { color: #232f3e; margin-bottom: 8px; font-size: 20px; }
-        h2 { color: #232f3e; margin-bottom: 12px; font-size: 16px; }
-        p { color: #555; margin-bottom: 12px; font-size: 14px; line-height: 1.5; }
-        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; margin-bottom: 12px; }
-        button { background: #ff9900; color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; margin-right: 8px; margin-bottom: 8px; }
-        button:hover { background: #e88900; }
-        button.secondary { background: #232f3e; }
-        button.secondary:hover { background: #1a2330; }
-        iframe { width: 100%; height: 500px; border: 2px solid #ddd; border-radius: 8px; margin-top: 12px; }
-        .result { background: #f8f9fa; border-left: 4px solid #ff9900; padding: 12px; margin-top: 12px; border-radius: 4px; font-family: monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
-        .success { border-left-color: #4caf50; background: #e8f5e9; }
-        .error { border-left-color: #f44336; background: #ffebee; }
-        .product-card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-top: 12px; }
-        .product-card img { max-width: 200px; max-height: 200px; }
-        .order-btn { background: #4caf50; font-size: 16px; padding: 14px 24px; margin-top: 12px; width: 100%; }
-        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-left: 8px; }
-        .badge-success { background: #4caf50; color: white; }
-        .badge-fail { background: #f44336; color: white; }
+
+        /* ── Full-height app shell ── */
+        html, body { height: 100%; background: #f0f2f5; font-family: -apple-system, Arial, sans-serif; }
+        .app { display: flex; flex-direction: column; height: 100dvh; height: 100vh; }
+
+        /* ── Top controls ── */
+        .controls {
+            flex-shrink: 0;
+            background: #232f3e;
+            padding: 8px 10px;
+            padding-top: max(8px, env(safe-area-inset-top));
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            z-index: 20;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        /* URL bar */
+        .url-bar {
+            display: flex;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: border-color 0.2s;
+        }
+        .url-bar:focus-within { border-color: #ff9900; }
+        .url-bar-icon { padding: 0 9px; font-size: 14px; display: flex; align-items: center; background: #f5f5f5; border-right: 1px solid #ddd; }
+        .url-bar input { flex: 1; padding: 9px 10px; border: none; outline: none; font-size: 13px; font-family: monospace; min-width: 0; background: white; }
+        .url-bar button { padding: 8px 14px; background: #ff9900; color: white; border: none; font-weight: bold; font-size: 13px; cursor: pointer; white-space: nowrap; }
+        .url-bar button:active { background: #e88900; }
+
+        /* Site tabs */
+        .site-tabs {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 2px;
+        }
+        .site-tabs::-webkit-scrollbar { display: none; }
+        .site-tab {
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.15);
+            color: rgba(255,255,255,0.8);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+            border: 1px solid rgba(255,255,255,0.2);
+            -webkit-tap-highlight-color: transparent;
+            transition: all 0.15s;
+        }
+        .site-tab.active { background: #ff9900; color: white; border-color: #ff9900; }
+        .site-tab:active { opacity: 0.8; }
+
+        /* Path row */
+        .path-row { display: flex; gap: 6px; align-items: center; }
+        .path-row input {
+            flex: 1; padding: 8px 10px; border-radius: 7px; border: none;
+            font-size: 13px; outline: none; background: rgba(255,255,255,0.15);
+            color: white; min-width: 0;
+        }
+        .path-row input::placeholder { color: rgba(255,255,255,0.5); }
+        .path-row input:focus { background: rgba(255,255,255,0.25); }
+        .btn { padding: 8px 14px; background: #ff9900; color: white; border: none; border-radius: 7px; font-weight: bold; font-size: 13px; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+        .btn:active { background: #e88900; }
+        .btn.dark { background: rgba(255,255,255,0.2); }
+        .btn.dark:active { background: rgba(255,255,255,0.3); }
+
+        /* Quick links */
+        .quick-row { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .quick-row::-webkit-scrollbar { display: none; }
+        .quick-link { padding: 4px 10px; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); border-radius: 12px; font-size: 11px; white-space: nowrap; cursor: pointer; border: 1px solid rgba(255,255,255,0.15); text-decoration: none; flex-shrink: 0; }
+        .quick-link:active { background: rgba(255,255,255,0.25); }
+
+        /* Status bar */
+        .status-bar {
+            background: rgba(0,0,0,0.35);
+            color: rgba(255,255,255,0.8);
+            font-size: 11px;
+            font-family: monospace;
+            padding: 4px 8px;
+            border-radius: 5px;
+            min-height: 22px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .status-bar.product { background: rgba(76,175,80,0.6); color: white; }
+
+        /* Alert toast */
+        .alert-toast {
+            position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+            background: #4caf50; color: white; padding: 10px 18px;
+            border-radius: 20px; font-size: 13px; font-weight: bold;
+            z-index: 100; display: none; white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .alert-toast.show { display: block; animation: fadeUp 0.3s; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+        /* ── iframe area fills remaining height ── */
+        .frame-wrap {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: white;
+            min-height: 0;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* ── Loader overlay ── */
+        .loader-overlay {
+            position: absolute; inset: 0;
+            background: rgba(255,255,255,0.95);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 16px; z-index: 10;
+            transition: opacity 0.3s;
+        }
+        .loader-overlay.hidden { opacity: 0; pointer-events: none; }
+        .spinner {
+            width: 48px; height: 48px;
+            border: 4px solid #f0f0f0;
+            border-top-color: #ff9900;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loader-site  { font-size: 14px; font-weight: bold; color: #232f3e; text-align: center; padding: 0 20px; }
+        .loader-msg   { font-size: 12px; color: #888; }
+        .loader-timer { font-size: 12px; color: #bbb; font-family: monospace; }
+        .progress-wrap { width: 200px; height: 3px; background: #eee; border-radius: 3px; overflow: hidden; }
+        .progress-bar  { height: 100%; width: 0; background: linear-gradient(90deg, #ff9900, #ffb347); border-radius: 3px; transition: width 0.4s ease; }
+
+        /* ── Desktop layout (>700px): restore card layout ── */
+        @media (min-width: 701px) {
+            html, body { height: auto; overflow: auto; background: #f0f2f5; }
+            .app { display: block; height: auto; padding: 16px; }
+
+            .controls {
+                background: white;
+                border-radius: 12px 12px 0 0;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+                padding: 16px;
+                gap: 10px;
+                max-width: 1200px;
+                margin: 0 auto;
+            }
+            .url-bar { border: 2px solid #ddd; }
+            .url-bar-icon { background: #f8f8f8; }
+            .site-tab { background: white; color: #333; border: 2px solid #ddd; border-radius: 8px; padding: 8px 14px; font-size: 13px; }
+            .site-tab.active { background: #ff9900; color: white; border-color: #ff9900; }
+            .path-row input { background: #f4f4f4; color: #333; border: 1px solid #ddd; border-radius: 8px; }
+            .path-row input::placeholder { color: #aaa; }
+            .path-row input:focus { background: white; border-color: #ff9900; outline: none; box-shadow: 0 0 0 2px rgba(255,153,0,0.15); }
+            .btn.dark { background: #232f3e; color: white; }
+            .quick-link { background: #f4f4f4; color: #007185; border: none; }
+            .status-bar { background: #fffde7; color: #555; border-radius: 8px; padding: 8px 12px; min-height: 36px; white-space: normal; }
+            .status-bar.product { background: #e8f5e9; color: #2e7d32; }
+
+            .frame-wrap {
+                border: 2px solid #ddd;
+                border-radius: 0 0 12px 12px;
+                max-width: 1200px;
+                margin: 0 auto;
+            }
+            iframe { height: 620px; }
+        }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="card">
-            <h1>🧪 Amazon in SuperQi Test Suite</h1>
-            <p>Test all 3 methods to see which works in SuperQi's WebView.</p>
-            <input type="text" id="urlInput" value="https://www.amazon.in/dp/B0BZCK1GQ5" placeholder="Paste Amazon product URL">
+    <div class="alert-toast" id="alertToast"></div>
+
+    <div class="app">
+        <!-- ── Controls ── -->
+        <div class="controls">
+            <!-- URL bar -->
+            <div class="url-bar">
+                <span class="url-bar-icon">🌐</span>
+                <input type="text" id="urlInput" placeholder="Enter any URL — amazon.com, ebay.com/itm/..." autocomplete="off" spellcheck="false" />
+                <button onclick="openUrl()">Open</button>
+            </div>
+
+            <!-- Site tabs -->
+            <div class="site-tabs" id="siteTabs">
+                <span style="color:rgba(255,255,255,0.5);font-size:12px;">Loading...</span>
+            </div>
+
+            <!-- Path row -->
+            <div class="path-row">
+                <input type="text" id="pathInput" value="/" placeholder="/s?k=phone" />
+                <button class="btn" onclick="navigate()">Go</button>
+                <button class="btn dark" onclick="goHome()">🏠</button>
+            </div>
+
+            <!-- Quick links -->
+            <div class="quick-row" id="quickLinks"></div>
+
+            <!-- Status -->
+            <div class="status-bar" id="statusBar">Select a site to begin...</div>
         </div>
 
-        <!-- METHOD 1: Direct iframe -->
-        <div class="card">
-            <h2>Method 1: Direct iframe <span class="badge badge-fail">Will Fail</span></h2>
-            <p>Loads Amazon directly in iframe. Should fail due to X-Frame-Options.</p>
-            <button onclick="testDirectIframe()">Test Direct iframe</button>
-            <iframe id="directFrame" src="about:blank"></iframe>
-        </div>
-
-        <!-- METHOD 2: Proxy iframe -->
-        <div class="card">
-            <h2>Method 2: Reverse Proxy iframe <span class="badge badge-success">May Work</span></h2>
-            <p>Loads Amazon through our proxy server (headers stripped). May partially work.</p>
-            <button onclick="testProxyIframe()">Test Proxy iframe</button>
+        <!-- ── iframe ── -->
+        <div class="frame-wrap">
+            <div class="loader-overlay hidden" id="loaderOverlay">
+                <div class="spinner"></div>
+                <div class="loader-site" id="loaderSite">Loading...</div>
+                <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+                <div class="loader-msg" id="loaderMsg">Fetching page...</div>
+                <div class="loader-timer" id="loaderTimer">0s</div>
+                <div id="loaderError" style="display:none;color:#e55;font-size:12px;text-align:center;padding:0 20px;">Taking too long — ScraperAPI may be slow</div>
+                <button id="loaderRetry" style="display:none;padding:8px 20px;background:#ff9900;color:white;border:none;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px;" onclick="retryLoad()">Retry</button>
+            </div>
             <iframe id="proxyFrame" src="about:blank"></iframe>
-        </div>
-
-        <!-- METHOD 3: Data extraction -->
-        <div class="card">
-            <h2>Method 3: Data Extraction API <span class="badge badge-success">Works</span></h2>
-            <p>Fetches product data via API and shows custom UI with order button.</p>
-            <button onclick="testDataExtraction()">Fetch Product Data</button>
-            <button class="secondary" onclick="testKeywordCheck()">Check URL Keywords</button>
-            <div id="apiResult"></div>
         </div>
     </div>
 
     <script>
-        // Auto-detect API URL (works when served from same origin as proxy)
-        const API_URL = window.location.origin;
-        
-        function testDirectIframe() {
-            const url = document.getElementById('urlInput').value;
-            document.getElementById('directFrame').src = url;
+        let currentSite = null;
+        let sitesData   = {};
+
+        // ── Loader ────────────────────────────────────────────
+        let _loaderInterval = null;
+        let _loaderTimeout  = null;
+        let _lastLoadPath   = '/';
+        const SCRAPER_SITES = new Set(['amazon', 'amazon-us', 'flipkart']);
+
+        function showLoader(siteName, path) {
+            const viaScraper = currentSite && SCRAPER_SITES.has(currentSite);
+            document.getElementById('loaderSite').textContent  = 'Loading ' + siteName + (path && path !== '/' ? ': ' + path : '');
+            document.getElementById('loaderMsg').textContent   = viaScraper ? 'Via ScraperAPI — may take 30–60s' : 'Fetching page...';
+            document.getElementById('loaderTimer').textContent = '0s';
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('loaderError').style.display = 'none';
+            document.getElementById('loaderRetry').style.display = 'none';
+            document.getElementById('loaderOverlay').classList.remove('hidden');
+
+            const start = Date.now();
+            let pct = 0;
+            clearInterval(_loaderInterval);
+            clearTimeout(_loaderTimeout);
+
+            _loaderInterval = setInterval(function() {
+                document.getElementById('loaderTimer').textContent = Math.floor((Date.now() - start) / 1000) + 's';
+                pct = pct < 70 ? pct + 4 : pct < 88 ? pct + 0.4 : pct;
+                document.getElementById('progressBar').style.width = Math.min(pct, 88) + '%';
+            }, 300);
+
+            // After 90s show error + retry button
+            _loaderTimeout = setTimeout(function() {
+                document.getElementById('loaderMsg').textContent   = 'Not responding...';
+                document.getElementById('loaderError').style.display = 'block';
+                document.getElementById('loaderRetry').style.display = 'block';
+            }, 90000);
         }
-        
-        function testProxyIframe() {
-            const url = document.getElementById('urlInput').value;
-            // Extract path from Amazon URL
-            const urlObj = new URL(url);
-            const proxyUrl = API_URL + '/proxy' + urlObj.pathname + urlObj.search;
-            document.getElementById('proxyFrame').src = proxyUrl;
+
+        function hideLoader() {
+            clearInterval(_loaderInterval);
+            clearTimeout(_loaderTimeout);
+            document.getElementById('progressBar').style.width = '100%';
+            setTimeout(function() {
+                document.getElementById('loaderOverlay').classList.add('hidden');
+                document.getElementById('progressBar').style.width = '0%';
+            }, 300);
         }
-        
-        async function testKeywordCheck() {
-            const url = document.getElementById('urlInput').value;
-            const resultDiv = document.getElementById('apiResult');
-            resultDiv.innerHTML = '<div class="result">Checking URL...</div>';
-            
+
+        function retryLoad() {
+            if (currentSite) loadPath(_lastLoadPath);
+        }
+
+        // ── Quick links data ──────────────────────────────────
+        const QUICK_LINKS = {
+            'amazon':    [{ label: 'Home', path: '/' }, { label: 'Laptop', path: '/s?k=laptop' }, { label: 'Product', path: '/dp/B0BZCK1GQ5' }],
+            'amazon-us': [{ label: 'Home', path: '/' }, { label: 'Phone', path: '/s?k=phone' }, { label: 'Deals', path: '/deals' }],
+            'ebay':      [{ label: 'Home', path: '/' }, { label: 'Shoes', path: '/sch/i.html?_nkw=shoes' }],
+            'flipkart':  [{ label: 'Home', path: '/' }],
+            'aliexpress':[{ label: 'Home', path: '/' }],
+            'walmart':   [{ label: 'Home', path: '/' }]
+        };
+
+        function updateQuickLinks(siteKey) {
+            const links = QUICK_LINKS[siteKey] || [{ label: 'Home', path: '/' }];
+            document.getElementById('quickLinks').innerHTML = links.map(function(l) {
+                return '<a class="quick-link" href="#" onclick="loadPath(\'' + l.path + '\');return false;">' + l.label + '</a>';
+            }).join('');
+        }
+
+        // ── Site loading ──────────────────────────────────────
+        async function loadSites() {
             try {
-                const response = await fetch(`${API_URL}/api/check-url?url=${encodeURIComponent(url)}`);
-                const data = await response.json();
-                
-                resultDiv.innerHTML = `<div class="result success">${JSON.stringify(data, null, 2)}</div>`;
-                
-                if (data.show_order_button) {
-                    resultDiv.innerHTML += `
-                        <button class="order-btn" onclick="placeOrder('${data.asin}')">
-                            🛒 Order via SuperQi (ASIN: ${data.asin})
-                        </button>
-                    `;
-                }
-            } catch (err) {
-                resultDiv.innerHTML = `<div class="result error">Error: ${err.message}</div>`;
+                const res  = await fetch('/api/sites');
+                const data = await res.json();
+                sitesData  = {};
+                data.sites.forEach(function(s) { sitesData[s.key] = s; });
+                document.getElementById('siteTabs').innerHTML = data.sites.map(function(s) {
+                    return '<div class="site-tab" data-site="' + s.key + '" onclick="selectSite(\'' + s.key + '\')">' + s.name + '</div>';
+                }).join('');
+                if (data.sites.length > 0) selectSite(data.sites[0].key);
+            } catch(err) {
+                document.getElementById('siteTabs').innerHTML = '<span style="color:red;font-size:12px;">Error: ' + err.message + '</span>';
             }
         }
-        
-        async function testDataExtraction() {
-            const url = document.getElementById('urlInput').value;
-            const resultDiv = document.getElementById('apiResult');
-            resultDiv.innerHTML = '<div class="result">Fetching product data from Amazon... (5-10 seconds)</div>';
-            
-            try {
-                const response = await fetch(`${API_URL}/api/product?url=${encodeURIComponent(url)}`);
-                const data = await response.json();
-                
-                if (data.success && data.product) {
-                    const p = data.product;
-                    resultDiv.innerHTML = `
-                        <div class="product-card">
-                            ${p.image ? `<img src="${p.image}" alt="product">` : ''}
-                            <h3>${p.title}</h3>
-                            <p><strong>Price:</strong> ${p.price}</p>
-                            <p><strong>Rating:</strong> ${p.rating || 'N/A'} ⭐</p>
-                            <p><strong>ASIN:</strong> ${p.asin}</p>
-                            <button class="order-btn" onclick="placeOrder('${p.asin}')">
-                                🛒 Order via SuperQi
-                            </button>
-                        </div>
-                    `;
-                } else {
-                    resultDiv.innerHTML = `<div class="result error">${JSON.stringify(data, null, 2)}</div>`;
-                }
-            } catch (err) {
-                resultDiv.innerHTML = `<div class="result error">Error: ${err.message}</div>`;
+
+        function selectSite(siteKey) {
+            currentSite = siteKey;
+            document.querySelectorAll('.site-tab').forEach(function(t) {
+                t.classList.toggle('active', t.dataset.site === siteKey);
+            });
+            updateQuickLinks(siteKey);
+            loadPath('/');
+        }
+
+        function loadPath(path) {
+            if (!currentSite) { alert('Select a site first'); return; }
+            if (!path.startsWith('/')) path = '/' + path;
+            _lastLoadPath = path;
+            const siteName = sitesData[currentSite] ? sitesData[currentSite].name : currentSite;
+            showLoader(siteName, path);
+            document.getElementById('proxyFrame').src = '/proxy/' + currentSite + path;
+            document.getElementById('pathInput').value = path;
+            document.getElementById('statusBar').textContent = 'Loading ' + siteName + ': ' + path;
+        }
+
+        function navigate() {
+            let val = document.getElementById('pathInput').value.trim();
+            if (!val) return;
+            if (val.includes('://')) {
+                try { const u = new URL(val); val = u.pathname + u.search; } catch(e) {}
             }
+            loadPath(val);
         }
-        
-        function placeOrder(asin) {
-            alert(`Order placed for ASIN: ${asin}\n\nIn your real app, this would:\n1. Send to your Laravel backend\n2. Create order in WasilBuy system\n3. Show confirmation to user`);
+
+        function goHome() { loadPath('/'); }
+
+        // ── Open any URL ──────────────────────────────────────
+        function openUrl() {
+            let raw = document.getElementById('urlInput').value.trim();
+            if (!raw) return;
+            if (!raw.startsWith('http')) raw = 'https://' + raw;
+            let parsed;
+            try { parsed = new URL(raw); } catch(e) { alert('Invalid URL'); return; }
+            const hostname = parsed.hostname.replace('www.', '');
+
+            for (const [key, site] of Object.entries(sitesData)) {
+                const siteDomain = (site.target || '').replace(/https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+                if (hostname.includes(siteDomain) || siteDomain.includes(hostname)) {
+                    currentSite = key;
+                    document.querySelectorAll('.site-tab').forEach(function(t) {
+                        t.classList.toggle('active', t.dataset.site === key);
+                    });
+                    updateQuickLinks(key);
+                    loadPath(parsed.pathname + parsed.search);
+                    return;
+                }
+            }
+
+            // Unknown site — generic proxy
+            showLoader(parsed.hostname, parsed.pathname);
+            document.getElementById('proxyFrame').src = '/proxy-generic?url=' + encodeURIComponent(raw);
+            document.getElementById('statusBar').textContent = 'Loading: ' + raw;
         }
+
+        // ── Alert toast ───────────────────────────────────────
+        function showAlert(msg) {
+            const el = document.getElementById('alertToast');
+            el.textContent = msg;
+            el.classList.add('show');
+            setTimeout(function() { el.classList.remove('show'); }, 3500);
+        }
+
+        // ── Messages from iframe ──────────────────────────────
+        window.addEventListener('message', function(e) {
+            const d = e.data;
+            if (!d || typeof d !== 'object') return;
+
+            if (d.type === 'LINK_CLICK') {
+                const name = (currentSite && sitesData[currentSite]) ? sitesData[currentSite].name : (d.site_name || 'Loading');
+                showLoader(name, '');
+            }
+
+            if (d.type === 'PROXY_NAV') {
+                hideLoader();
+                const sb = document.getElementById('statusBar');
+                sb.innerHTML = '<strong>' + (d.site_name || d.site) + '</strong> | ' + d.path + (d.is_product ? ' | 🛒 ' + d.product_id : '');
+                sb.classList.toggle('product', !!d.is_product);
+                if (d.is_product) showAlert('Product: ' + d.product_id + ' on ' + d.site_name);
+                document.getElementById('pathInput').value = d.path;
+                document.getElementById('urlInput').value  = '';
+            }
+
+            if (d.type === 'WB_ORDER') {
+                showAlert('ORDER: ' + d.site + ' / ' + d.product_id);
+            }
+        });
+
+        // Hide loader on iframe load
+        document.getElementById('proxyFrame').addEventListener('load', function() {
+            if (this.src && this.src !== 'about:blank') hideLoader();
+        });
+
+        // Keyboard shortcuts
+        document.getElementById('pathInput').addEventListener('keypress', function(e) { if (e.key === 'Enter') navigate(); });
+        document.getElementById('urlInput').addEventListener('keypress',  function(e) { if (e.key === 'Enter') openUrl(); });
+
+        loadSites();
     </script>
 </body>
 </html>

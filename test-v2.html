@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amazon Proxy Test - SuperQi Compatible</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, Arial, sans-serif; background: #f0f2f5; padding: 16px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        h1 { color: #232f3e; margin-bottom: 8px; font-size: 20px; }
+        h2 { color: #232f3e; margin-bottom: 12px; font-size: 16px; }
+        p { color: #555; margin-bottom: 12px; font-size: 14px; line-height: 1.5; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; margin-bottom: 12px; }
+        button { background: #ff9900; color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; margin-right: 8px; margin-bottom: 8px; }
+        button:hover { background: #e88900; }
+        button.secondary { background: #232f3e; }
+        button.secondary:hover { background: #1a2330; }
+        iframe { width: 100%; height: 500px; border: 2px solid #ddd; border-radius: 8px; margin-top: 12px; }
+        .result { background: #f8f9fa; border-left: 4px solid #ff9900; padding: 12px; margin-top: 12px; border-radius: 4px; font-family: monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+        .success { border-left-color: #4caf50; background: #e8f5e9; }
+        .error { border-left-color: #f44336; background: #ffebee; }
+        .product-card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-top: 12px; }
+        .product-card img { max-width: 200px; max-height: 200px; }
+        .order-btn { background: #4caf50; font-size: 16px; padding: 14px 24px; margin-top: 12px; width: 100%; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-left: 8px; }
+        .badge-success { background: #4caf50; color: white; }
+        .badge-fail { background: #f44336; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>🧪 Amazon in SuperQi Test Suite</h1>
+            <p>Test all 3 methods to see which works in SuperQi's WebView.</p>
+            <input type="text" id="urlInput" value="https://www.amazon.in/ref=nav_logo" placeholder="Paste Amazon product URL">
+        </div>
+
+        <!-- METHOD 1: Direct iframe -->
+        <div class="card">
+            <h2>Method 1: Direct iframe <span class="badge badge-fail">Will Fail</span></h2>
+            <p>Loads Amazon directly in iframe. Should fail due to X-Frame-Options.</p>
+            <button onclick="testDirectIframe()">Test Direct iframe</button>
+            <iframe id="directFrame" src="about:blank"></iframe>
+        </div>
+
+        <!-- METHOD 2: Proxy iframe -->
+        <div class="card">
+            <h2>Method 2: Reverse Proxy iframe <span class="badge badge-success">May Work</span></h2>
+            <p>Loads Amazon through our proxy server (headers stripped). May partially work.</p>
+            <button onclick="testProxyIframe()">Test Proxy iframe</button>
+            <iframe id="proxyFrame" src="about:blank"></iframe>
+        </div>
+
+        <!-- METHOD 3: Data extraction -->
+        <div class="card">
+            <h2>Method 3: Data Extraction API <span class="badge badge-success">Works</span></h2>
+            <p>Fetches product data via API and shows custom UI with order button.</p>
+            <button onclick="testDataExtraction()">Fetch Product Data</button>
+            <button class="secondary" onclick="testKeywordCheck()">Check URL Keywords</button>
+            <div id="apiResult"></div>
+        </div>
+    </div>
+
+    <script>
+        // Auto-detect API URL (works when served from same origin as proxy)
+        const API_URL = window.location.origin;
+        
+        function testDirectIframe() {
+            const url = document.getElementById('urlInput').value;
+            document.getElementById('directFrame').src = url;
+        }
+        
+        function testProxyIframe() {
+            const url = document.getElementById('urlInput').value;
+            // Extract path from Amazon URL
+            const urlObj = new URL(url);
+            const proxyUrl = API_URL + '/proxy' + urlObj.pathname + urlObj.search;
+            document.getElementById('proxyFrame').src = proxyUrl;
+        }
+        
+        async function testKeywordCheck() {
+            const url = document.getElementById('urlInput').value;
+            const resultDiv = document.getElementById('apiResult');
+            resultDiv.innerHTML = '<div class="result">Checking URL...</div>';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/check-url?url=${encodeURIComponent(url)}`);
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `<div class="result success">${JSON.stringify(data, null, 2)}</div>`;
+                
+                if (data.show_order_button) {
+                    resultDiv.innerHTML += `
+                        <button class="order-btn" onclick="placeOrder('${data.asin}')">
+                            🛒 Order via SuperQi (ASIN: ${data.asin})
+                        </button>
+                    `;
+                }
+            } catch (err) {
+                resultDiv.innerHTML = `<div class="result error">Error: ${err.message}</div>`;
+            }
+        }
+        
+        async function testDataExtraction() {
+            const url = document.getElementById('urlInput').value;
+            const resultDiv = document.getElementById('apiResult');
+            resultDiv.innerHTML = '<div class="result">Fetching product data from Amazon... (5-10 seconds)</div>';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/product?url=${encodeURIComponent(url)}`);
+                const data = await response.json();
+                
+                if (data.success && data.product) {
+                    const p = data.product;
+                    resultDiv.innerHTML = `
+                        <div class="product-card">
+                            ${p.image ? `<img src="${p.image}" alt="product">` : ''}
+                            <h3>${p.title}</h3>
+                            <p><strong>Price:</strong> ${p.price}</p>
+                            <p><strong>Rating:</strong> ${p.rating || 'N/A'} ⭐</p>
+                            <p><strong>ASIN:</strong> ${p.asin}</p>
+                            <button class="order-btn" onclick="placeOrder('${p.asin}')">
+                                🛒 Order via SuperQi
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="result error">${JSON.stringify(data, null, 2)}</div>`;
+                }
+            } catch (err) {
+                resultDiv.innerHTML = `<div class="result error">Error: ${err.message}</div>`;
+            }
+        }
+        
+        function placeOrder(asin) {
+            alert(`Order placed for ASIN: ${asin}\n\nIn your real app, this would:\n1. Send to your Laravel backend\n2. Create order in WasilBuy system\n3. Show confirmation to user`);
+        }
+    </script>
+</body>
+</html>
