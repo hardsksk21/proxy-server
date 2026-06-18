@@ -47,6 +47,7 @@ const SITES_CONFIG = {
         domain: 'amazon.com',
         useScraperApi: true,
         countryCode: 'us',
+        renderMobile: true,    // mobile: render=true so ScraperAPI fills lazy content server-side
         product_keywords: ['/dp/', '/gp/product/'],
         asin_pattern: /\/dp\/([A-Z0-9]{10})|\/gp\/product\/([A-Z0-9]{10})/,
         currency: '$'
@@ -100,7 +101,7 @@ const SITES_CONFIG = {
         target: 'https://www.nyxcosmetics.com',
         host: 'www.nyxcosmetics.com',
         domain: 'nyxcosmetics.com',
-        useScraperApi: false,
+        useScraperApi: false,   // No bot detection — direct proxy is fine
         product_keywords: ['/products/'],
         asin_pattern: /\/products\/([^/?#]+)/,
         currency: '$'
@@ -110,7 +111,7 @@ const SITES_CONFIG = {
         target: 'https://www.newbalance.com',
         host: 'www.newbalance.com',
         domain: 'newbalance.com',
-        useScraperApi: false,
+        useScraperApi: false,   // No bot detection — direct proxy is fine
         product_keywords: ['/pd/'],
         asin_pattern: /\/pd\/([^/?#]+)/,
         currency: '$'
@@ -127,17 +128,46 @@ const AMAZON_CDN = {
 };
 
 // ============================================
-// SESSION MANAGEMENT (per browser session)
-// ScraperAPI reuses the same residential IP +
-// cookies when given the same session_number.
+// SESSION MANAGEMENT (per site per browser)
+// Each site gets its own session so ScraperAPI
+// assigns the right country's residential IP.
+// amazon → wb_s_amazon (Indian IP)
+// amazon-us → wb_s_amazon_us (US IP)
 // ============================================
-function getSession(req, res) {
+function getSession(req, res, siteKey) {
+    const name = 'wb_s_' + siteKey.replace(/-/g, '_');
     const cookieStr = req.headers.cookie || '';
-    const match = cookieStr.match(/wb_session=(\d+)/);
+    const match = cookieStr.match(new RegExp(name + '=(\\d+)'));
     if (match) return match[1];
     const id = (Math.floor(Math.random() * 8000) + 1000).toString();
-    res.setHeader('Set-Cookie', `wb_session=${id}; Path=/; Max-Age=3600; SameSite=Lax`);
+    res.setHeader('Set-Cookie', `${name}=${id}; Path=/; Max-Age=3600; SameSite=Lax`);
     return id;
+}
+
+// ============================================
+// SCRAPERAPI FETCH WITH RETRY
+// 500 errors are often transient — retry up to
+// 2 times with a short backoff before giving up.
+// ============================================
+async function scraperApiFetch(params, headers) {
+    let lastErr;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await new Promise(r => setTimeout(r, 1500 * attempt));
+        try {
+            return await axios.get('http://api.scraperapi.com', {
+                params,
+                responseType: 'arraybuffer',
+                timeout: 90000,
+                headers
+            });
+        } catch (err) {
+            lastErr = err;
+            const status = err.response ? err.response.status : 0;
+            if (status < 500) break; // 4xx or network error — don't retry
+            console.log(`[scraperapi] attempt ${attempt + 1} failed (${status}), retrying...`);
+        }
+    }
+    throw lastErr;
 }
 
 // ============================================
@@ -237,12 +267,35 @@ function buildInjectedScript(siteKey, siteConfig) {
         });
     }
 
-    // Notify parent on any link click so it can show loader
+    // Capture-phase click handler: rewrite link URL NOW before browser follows it.
+    // rewriteLinks() runs every 2s but Amazon adds links faster on mobile —
+    // catching at click time prevents "Cannot GET /dp/..." escapes.
     document.addEventListener('click', function(e) {
         const link = e.target.closest('a[href]');
         if (!link) return;
         const href = link.getAttribute('href');
         if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+        // Rewrite if not already proxied
+        if (!href.startsWith('/proxy') && !href.includes('/proxy-generic')) {
+            try {
+                let proxyHref;
+                if (href.startsWith('http')) {
+                    const u = new URL(href);
+                    if (u.hostname.includes(DOMAIN)) {
+                        proxyHref = PROXY + u.pathname + u.search;
+                    }
+                } else if (href.startsWith('/')) {
+                    proxyHref = PROXY + href;
+                }
+                if (proxyHref) {
+                    e.preventDefault();
+                    link.setAttribute('href', proxyHref);
+                    window.location.href = proxyHref;
+                }
+            } catch(ex) {}
+        }
+
         if (window.parent !== window) {
             window.parent.postMessage({ type: 'LINK_CLICK', site_name: SITE_NAME }, '*');
         }
@@ -390,26 +443,23 @@ function createScraperHandler(siteKey, siteConfig) {
             let axiosRes;
 
             if (isHtml) {
-                const sessionId = getSession(req, res);
+                const sessionId = getSession(req, res, siteKey);
                 console.log(`[${siteKey}] ScraperAPI → ${targetUrl} (session=${sessionId}, mobile=${isMobile})`);
 
-                const useRender = siteConfig.renderJs || RENDER_JS;
-                axiosRes = await axios.get('http://api.scraperapi.com', {
-                    params: {
-                        api_key: SCRAPER_API_KEY,
-                        url: targetUrl,
-                        render: useRender ? 'true' : 'false',
-                        session_number: sessionId,
-                        country_code: siteConfig.countryCode || 'us',
-                        device_type: isMobile ? 'mobile' : 'desktop',
-                        keep_headers: 'true'
-                    },
-                    responseType: 'arraybuffer',
-                    timeout: 90000,
-                    headers: {
-                        'User-Agent': forwardUA,
-                        'Accept-Language': clientLang
-                    }
+                // renderMobile: use render=true for mobile users of this site
+                // (ScraperAPI fills lazy/DRAM content server-side → no gray placeholders)
+                const useRender = RENDER_JS || siteConfig.renderJs || (isMobile && siteConfig.renderMobile);
+                axiosRes = await scraperApiFetch({
+                    api_key: SCRAPER_API_KEY,
+                    url: targetUrl,
+                    render: useRender ? 'true' : 'false',
+                    session_number: sessionId,
+                    country_code: siteConfig.countryCode || 'us',
+                    device_type: isMobile ? 'mobile' : 'desktop',
+                    keep_headers: 'true'
+                }, {
+                    'User-Agent': forwardUA,
+                    'Accept-Language': clientLang
                 });
             } else {
                 // Direct asset (AJAX/XHR from page JS) — forward the real HTTP method
@@ -751,6 +801,31 @@ window.addEventListener('message', function(e) {
 // TEST PAGE
 // ============================================
 app.get('/test', (req, res) => res.sendFile(__dirname + '/test.html'));
+
+// ============================================
+// CATCH-ALL: redirect escaped site URLs back
+// through the correct proxy route.
+// Happens when JS adds a link faster than our
+// rewriteLinks() interval can catch it.
+// e.g. GET /dp/B0ABC → 302 /proxy/amazon-us/dp/B0ABC
+// ============================================
+app.use((req, res, next) => {
+    const path = req.path;
+    const qs   = Object.keys(req.query).length
+        ? '?' + new URLSearchParams(req.query).toString() : '';
+
+    for (const [siteKey, cfg] of Object.entries(SITES_CONFIG)) {
+        if (cfg.product_keywords && cfg.product_keywords.some(k => path.startsWith(k))) {
+            return res.redirect(302, `/proxy/${siteKey}${path}${qs}`);
+        }
+    }
+    // Amazon-style slug/dp paths: /Some-Product-Title/dp/ASIN
+    if (/^\/[A-Za-z0-9%-]+\/dp\/[A-Z0-9]{10}/.test(path)) {
+        return res.redirect(302, `/proxy/amazon-us${path}${qs}`);
+    }
+
+    next();
+});
 
 app.get('/', (req, res) => {
     res.send(`<html><body style="font-family:Arial;padding:30px">
