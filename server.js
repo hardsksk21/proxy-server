@@ -52,6 +52,18 @@ const SITES_CONFIG = {
         asin_pattern: /\/dp\/([A-Z0-9]{10})|\/gp\/product\/([A-Z0-9]{10})/,
         currency: '$'
     },
+    'amazon-us-new': {
+        name: 'Amazon USA Normal',
+        target: 'https://www.amazon.com',
+        host: 'www.amazon.com',
+        domain: 'amazon.com',
+        useScraperApi: false,
+        countryCode: 'us',
+        renderMobile: true,    // mobile: render=true so ScraperAPI fills lazy content server-side
+        product_keywords: ['/dp/', '/gp/product/'],
+        asin_pattern: /\/dp\/([A-Z0-9]{10})|\/gp\/product\/([A-Z0-9]{10})/,
+        currency: '$'
+    },
     'ebay': {
         name: 'eBay',
         target: 'https://www.ebay.com',
