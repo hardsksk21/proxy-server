@@ -47,7 +47,6 @@ const SITES_CONFIG = {
         domain: 'amazon.com',
         useScraperApi: true,
         countryCode: 'us',
-        renderMobile: true,    // mobile: render=true so ScraperAPI fills lazy content server-side
         product_keywords: ['/dp/', '/gp/product/'],
         asin_pattern: /\/dp\/([A-Z0-9]{10})|\/gp\/product\/([A-Z0-9]{10})/,
         currency: '$'
@@ -394,6 +393,14 @@ function processBody(body, contentType, siteKey, siteConfig) {
             else                               html = viewportTag + html;
         }
 
+        // Hide Amazon skeleton/placeholder gray boxes that never fill
+        // (DRAM lazy content requires same-IP cookies; just hide the empty shells)
+        if ((siteKey === 'amazon' || siteKey === 'amazon-us') && html.includes('a-placeholder')) {
+            const skelCss = '<style>.a-placeholder{visibility:hidden!important}.celwidget:empty{display:none!important}</style>';
+            if (html.includes('<head>')) html = html.replace('<head>', '<head>' + skelCss);
+            else html = skelCss + html;
+        }
+
         const script = buildInjectedScript(siteKey, siteConfig);
         if (html.includes('</body>')) html = html.replace('</body>', script + '</body>');
         else if (html.includes('</html>')) html = html.replace('</html>', script + '</html>');
@@ -446,9 +453,7 @@ function createScraperHandler(siteKey, siteConfig) {
                 const sessionId = getSession(req, res, siteKey);
                 console.log(`[${siteKey}] ScraperAPI → ${targetUrl} (session=${sessionId}, mobile=${isMobile})`);
 
-                // renderMobile: use render=true for mobile users of this site
-                // (ScraperAPI fills lazy/DRAM content server-side → no gray placeholders)
-                const useRender = RENDER_JS || siteConfig.renderJs || (isMobile && siteConfig.renderMobile);
+                const useRender = RENDER_JS || siteConfig.renderJs;
                 axiosRes = await scraperApiFetch({
                     api_key: SCRAPER_API_KEY,
                     url: targetUrl,
