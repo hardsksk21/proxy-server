@@ -57,7 +57,7 @@ const SITES_CONFIG = {
         target: 'https://www.amazon.in',
         host: 'www.amazon.in',
         domain: 'amazon.in',
-        useScraperApi: true,
+        useScraperApi: false,
         countryCode: 'in',
         product_keywords: ['/dp/', '/gp/product/', '/gp/aw/d/'],
         asin_pattern: /\/dp\/([A-Z0-9]{10})|\/gp\/product\/([A-Z0-9]{10})/,
