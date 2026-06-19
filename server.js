@@ -52,6 +52,17 @@ const SITES_CONFIG = {
         asin_pattern: /\/dp\/([A-Z0-9]{10})|\/gp\/product\/([A-Z0-9]{10})/,
         currency: '$'
     },
+    'amazonuae': {
+        name: 'Amazon UAE Normal',
+        target: 'https://www.amazon.ae',
+        host: 'www.amazon.ae',
+        domain: 'amazon.ae',
+        useScraperApi: true,
+        countryCode: 'in',
+        product_keywords: ['/dp/', '/gp/product/', '/gp/aw/d/'],
+        asin_pattern: /\/dp\/([A-Z0-9]{10})|\/gp\/product\/([A-Z0-9]{10})/,
+        currency: '₹'
+    },
     'amazonin': {
         name: 'Amazon India Normal',
         target: 'https://www.amazon.in',
