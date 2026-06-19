@@ -219,6 +219,16 @@ const SITES_CONFIG = {
         product_keywords: ['/p/'],
         asin_pattern: /\/p\/([a-z0-9]+)/i,
         currency: '₹'
+    },
+    'bathbody': {
+        name: 'Noon',
+        target: 'https://www.bathandbodyworks.com',
+        host: 'www.bathandbodyworks.com',
+        domain: 'bathandbodyworks.com',
+        useScraperApi: false,
+        product_keywords: ['/p/'],
+        asin_pattern: /\/p\/([a-z0-9]+)/i,
+        currency: '₹'
     }
 };
 
