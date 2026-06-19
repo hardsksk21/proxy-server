@@ -57,7 +57,7 @@ const SITES_CONFIG = {
         target: 'https://www.amazon.in',
         host: 'www.amazon.in',
         domain: 'amazon.in',
-        useScraperApi: false,
+        useScraperApi: true,
         countryCode: 'in',
         product_keywords: ['/dp/', '/gp/product/', '/gp/aw/d/'],
         asin_pattern: /\/dp\/([A-Z0-9]{10})|\/gp\/product\/([A-Z0-9]{10})/,
@@ -68,7 +68,7 @@ const SITES_CONFIG = {
         target: 'https://www.amazon.com',
         host: 'www.amazon.com',
         domain: 'amazon.com',
-        useScraperApi: false,
+        useScraperApi: true,
         countryCode: 'us',
         renderMobile: true,    // mobile: render=true so ScraperAPI fills lazy content server-side
         product_keywords: ['/dp/', '/gp/product/'],
@@ -103,7 +103,7 @@ const SITES_CONFIG = {
         target: 'https://www.aliexpress.com',
         host: 'www.aliexpress.com',
         domain: 'aliexpress.com',
-        useScraperApi: false,
+        useScraperApi: true,
         product_keywords: ['/item/'],
         asin_pattern: /\/item\/(\d+)\.html/,
         currency: '$'
@@ -113,7 +113,7 @@ const SITES_CONFIG = {
         target: 'https://www.walmart.com',
         host: 'www.walmart.com',
         domain: 'walmart.com',
-        useScraperApi: false,
+        useScraperApi: true,
         product_keywords: ['/ip/'],
         asin_pattern: /\/ip\/(?:[^/]+\/)?(\d+)/,
         currency: '$'
@@ -124,7 +124,7 @@ const SITES_CONFIG = {
         target: 'https://www.nyxcosmetics.com',
         host: 'www.nyxcosmetics.com',
         domain: 'nyxcosmetics.com',
-        useScraperApi: false,   // No bot detection — direct proxy is fine
+        useScraperApi: true,   // No bot detection — direct proxy is fine
         product_keywords: ['/products/'],
         asin_pattern: /\/products\/([^/?#]+)/,
         currency: '$'
@@ -134,10 +134,80 @@ const SITES_CONFIG = {
         target: 'https://www.newbalance.com',
         host: 'www.newbalance.com',
         domain: 'newbalance.com',
+        useScraperApi: true,   // No bot detection — direct proxy is fine
+        product_keywords: ['/pd/'],
+        asin_pattern: /\/pd\/([^/?#]+)/,
+        currency: '$'
+    },
+    'nike': {
+        name: 'Nike',
+        target: 'https://www.nike.com',
+        host: 'www.nike.com',
+        domain: 'nike.com',
         useScraperApi: false,   // No bot detection — direct proxy is fine
         product_keywords: ['/pd/'],
         asin_pattern: /\/pd\/([^/?#]+)/,
         currency: '$'
+    },
+    'newegg': {
+        name: 'New Egg',
+        target: 'https://www.newegg.com',
+        host: 'www.newegg.com',
+        domain: 'newegg.com',
+        useScraperApi: false,
+        product_keywords: ['/ip/'],
+        asin_pattern: /\/ip\/(?:[^/]+\/)?(\d+)/,
+        currency: '$'
+    },
+    'adidas': {
+        name: 'Adidas',
+        target: 'https://www.adidas.com/us',
+        host: 'www.adidas.com',
+        domain: 'adidas.com',
+        useScraperApi: false,
+        product_keywords: ['/ip/'],
+        asin_pattern: /\/ip\/(?:[^/]+\/)?(\d+)/,
+        currency: '$'
+    },
+    'lv': {
+        name: 'LV',
+        target: 'https://us.louisvuitton.com',
+        host: 'www.louisvuitton.com',
+        domain: 'louisvuitton.com',
+        useScraperApi: false,
+        product_keywords: ['/ip/'],
+        asin_pattern: /\/ip\/(?:[^/]+\/)?(\d+)/,
+        currency: '$'
+    },
+    'gucci': {
+        name: 'Gucci',
+        target: 'https://www.gucci.com',
+        host: 'www.gucci.com',
+        domain: 'gucci.com',
+        useScraperApi: false,
+        product_keywords: ['/ip/'],
+        asin_pattern: /\/ip\/(?:[^/]+\/)?(\d+)/,
+        currency: '$'
+    },
+    'armani': {
+        name: 'Armani',
+        target: 'https://www.armani.com',
+        host: 'www.armani.com',
+        domain: 'armani.com',
+        useScraperApi: false,
+        product_keywords: ['/ip/'],
+        asin_pattern: /\/ip\/(?:[^/]+\/)?(\d+)/,
+        currency: '$'
+    },
+    'noon': {
+        name: 'Noon',
+        target: 'https://www.noon.com',
+        host: 'www.noon.com',
+        domain: 'noon.com',
+        useScraperApi: true,
+        product_keywords: ['/p/'],
+        asin_pattern: /\/p\/([a-z0-9]+)/i,
+        currency: '₹'
     }
 };
 
